@@ -20,6 +20,7 @@ enum class Type {
   Convex2D = 0x3A,
   Sound = 0x3B,
   UOL = 0x3C,
+  Long = 0x3D,
 };
 
 struct Description {

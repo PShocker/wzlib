@@ -92,6 +92,13 @@ int32_t wz::Reader::read_compressed_int() {
   return result;
 }
 
+int64_t wz::Reader::read_compressed_long() {
+  auto result = (int8_t)read_u8();
+  if (result == INT8_MIN)
+    return (int64_t)read_u64();
+  return result;
+}
+
 std::u16string wz::Reader::read_wz_string() {
   const auto len8 = (int8_t)read_u8();
   if (len8 == 0)

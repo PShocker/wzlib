@@ -55,6 +55,11 @@ bool wz::Node::parse_property_list(Node *target, size_t offset) {
                                              reader->read_compressed_int());
       target->appendChild(name, prop);
     } break;
+    case 20: {
+      auto *prop = new wz::Property<int64_t>(Type::Long, file,
+                                             reader->read_compressed_long());
+      target->appendChild(name, prop);
+    } break;
     case 4: {
       auto float_type = reader->read_u8();
       if (float_type == 0x80) {

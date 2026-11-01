@@ -30,6 +30,7 @@ public:
   std::u16string read_string(uint32_t num);
 
   int32_t read_compressed_int();
+  int64_t read_compressed_long();
   std::u16string read_wz_string();
   std::u16string read_wz_string_from_offset(const size_t &offset);
   uint8_t read_wz_string_from_offset(const size_t &offset, std::u16string &out);
