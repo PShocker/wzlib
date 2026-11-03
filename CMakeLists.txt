@@ -15,6 +15,13 @@ if(CMAKE_BUILD_TYPE STREQUAL "Release")
     endif()
 endif()
 
+# zlibstatic 是 STATIC 目标, CMake 默认不会给它加 -fPIC (POSITION_INDEPENDENT_CODE
+# 只对 SHARED/MODULE 默认为 ON)。下面 wzlib 是 SHARED 并且用 $<TARGET_OBJECTS:zlibstatic>
+# 把它的 .o 直接塞进共享库, 所以在 ELF 平台 (Linux/Android) 上必须显式打开 PIC, 否则链接会报
+# relocation R_X86_64_32S ... can not be used when making a shared object; recompile with -fPIC
+# 在 MinGW/MSVC 上该项为空操作, 对现有 Windows 构建无影响。
+set(CMAKE_POSITION_INDEPENDENT_CODE ON)
+
 add_subdirectory(zlib)
 
 include_directories("${CMAKE_CURRENT_SOURCE_DIR}/zlib")
