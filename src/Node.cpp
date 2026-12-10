@@ -20,6 +20,82 @@ wz::Node::Node(const Type &new_type, File *root_file)
 
 bool wz::Node::parse_image([[maybe_unused]] Node *target) { return false; }
 
+wz::Node *wz::Node::clone_tree() const {
+  auto *copy = static_cast<Node *>(nullptr);
+
+  // A property node without a backing file has no reader to share, so only the
+  // data-bearing types are reconstructed; everything else (container nodes)
+  // reproduces just its type and children.
+  if (file != nullptr) {
+    switch (type) {
+    case Type::Null:
+      copy = new Property<WzNull>(type, file, WzNull{});
+      break;
+    case Type::UnsignedShort:
+      copy = new Property<uint16_t>(type, file,
+                                    static_cast<const Property<uint16_t> *>(this)
+                                        ->get());
+      break;
+    case Type::Int:
+      copy = new Property<int32_t>(
+          type, file, static_cast<const Property<int32_t> *>(this)->get());
+      break;
+    case Type::Long:
+      copy = new Property<int64_t>(
+          type, file, static_cast<const Property<int64_t> *>(this)->get());
+      break;
+    case Type::Float:
+      copy = new Property<float>(
+          type, file, static_cast<const Property<float> *>(this)->get());
+      break;
+    case Type::Double:
+      copy = new Property<double>(
+          type, file, static_cast<const Property<double> *>(this)->get());
+      break;
+    case Type::String:
+      copy = new Property<std::u16string>(
+          type, file,
+          static_cast<const Property<std::u16string> *>(this)->get());
+      break;
+    case Type::SubProperty:
+      copy = new Property<WzSubProp>(type, file, WzSubProp{});
+      break;
+    case Type::Canvas:
+      copy = new Property<WzCanvas>(
+          type, file, static_cast<const Property<WzCanvas> *>(this)->get());
+      break;
+    case Type::Vector2D:
+      copy = new Property<WzVec2D>(
+          type, file, static_cast<const Property<WzVec2D> *>(this)->get());
+      break;
+    case Type::Convex2D:
+      copy = new Property<WzConvex>(type, file, WzConvex{});
+      break;
+    case Type::Sound:
+      copy = new Property<WzSound>(
+          type, file, static_cast<const Property<WzSound> *>(this)->get());
+      break;
+    case Type::UOL:
+      copy = new Property<WzUOL>(
+          type, file, static_cast<const Property<WzUOL> *>(this)->get());
+      break;
+    default:
+      copy = new Node(type);
+      break;
+    }
+  }
+
+  if (copy == nullptr)
+    copy = new Node(type);
+
+  for (auto &&entry : children) {
+    for (auto *child : entry.second)
+      copy->appendChild(entry.first, child->clone_tree());
+  }
+
+  return copy;
+}
+
 void wz::Node::appendChild(const std::u16string &name, Node *node) {
   assert(node);
   children[name].push_back(node);

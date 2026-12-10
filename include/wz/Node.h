@@ -52,6 +52,11 @@ public:
   // keeps it as a no-op so walking a tree never assumes a concrete image type.
   virtual bool parse_image(Node *target);
 
+  // Deep copy of this subtree. The copy keeps pointing at the reader of the
+  // source (canvas pixels stay where they were read from), so the source must
+  // outlive it. Used to graft .ms pack properties onto the .wz tree.
+  Node *clone_tree() const;
+
 private:
   File *file;
 
