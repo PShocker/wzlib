@@ -3,45 +3,107 @@
 #include "SDL3/SDL_iostream.h"
 #include <cassert>
 #include <cstdint>
+#include <cstring>
 #include <string>
+#include <utility>
 #include <vector>
 
 wz::Reader::Reader(const char *file_path) {
   stream = SDL_IOFromFile(file_path, "r");
 }
 
-void wz::Reader::skip(int64_t num) { SDL_SeekIO(stream, num, SDL_IO_SEEK_CUR); }
+wz::Reader::Reader(std::vector<uint8_t> data) {
+  if (data.empty())
+    return;
+
+  buffer = std::move(data);
+  stream = SDL_IOFromConstMem(buffer.data(), buffer.size());
+}
+
+wz::Reader::Reader(Reader &&other) noexcept
+    : stream(other.stream), buffer(std::move(other.buffer)) {
+  other.stream = nullptr;
+  // Re-point the stream at our copy of the backing storage.
+  if (stream != nullptr && !buffer.empty())
+    stream = SDL_IOFromConstMem(buffer.data(), buffer.size());
+}
+
+wz::Reader &wz::Reader::operator=(Reader &&other) noexcept {
+  if (this == &other)
+    return *this;
+
+  close();
+  stream = other.stream;
+  buffer = std::move(other.buffer);
+  other.stream = nullptr;
+  if (stream != nullptr && !buffer.empty())
+    stream = SDL_IOFromConstMem(buffer.data(), buffer.size());
+  return *this;
+}
+
+wz::Reader::~Reader() { close(); }
+
+bool wz::Reader::is_open() const { return stream != nullptr; }
+
+void wz::Reader::skip(int64_t num) {
+  if (stream == nullptr)
+    return;
+  SDL_SeekIO(stream, num, SDL_IO_SEEK_CUR);
+}
 
 void wz::Reader::set_position(int64_t num) {
+  if (stream == nullptr)
+    return;
   SDL_SeekIO(stream, num, SDL_IO_SEEK_SET);
 }
 
-void wz::Reader::close() { SDL_CloseIO(stream); }
+void wz::Reader::close() {
+  if (stream == nullptr)
+    return;
+  SDL_CloseIO(stream);
+  stream = nullptr;
+}
 
-int64_t wz::Reader::size() { return SDL_GetIOSize(stream); }
+int64_t wz::Reader::size() {
+  if (stream == nullptr)
+    return 0;
+  return SDL_GetIOSize(stream);
+}
 
-int64_t wz::Reader::get_position() { return SDL_TellIO(stream); }
+int64_t wz::Reader::get_position() {
+  if (stream == nullptr)
+    return 0;
+  return SDL_TellIO(stream);
+}
 
 uint8_t wz::Reader::read_u8() {
-  uint8_t r;
+  uint8_t r = 0;
+  if (stream == nullptr)
+    return r;
   SDL_ReadU8(stream, &r);
   return r;
 }
 
 uint16_t wz::Reader::read_u16() {
-  uint16_t r;
+  uint16_t r = 0;
+  if (stream == nullptr)
+    return r;
   SDL_ReadU16LE(stream, &r);
   return r;
 }
 
 uint32_t wz::Reader::read_u32() {
-  uint32_t r;
+  uint32_t r = 0;
+  if (stream == nullptr)
+    return r;
   SDL_ReadU32LE(stream, &r);
   return r;
 }
 
 uint64_t wz::Reader::read_u64() {
-  uint64_t r;
+  uint64_t r = 0;
+  if (stream == nullptr)
+    return r;
   SDL_ReadU64LE(stream, &r);
   return r;
 }
@@ -63,7 +125,12 @@ double wz::Reader::read_d64() {
 std::vector<uint8_t> wz::Reader::read_bytes(uint64_t num) {
   std::vector<uint8_t> r;
   r.resize(num);
-  SDL_ReadIO(stream, r.data(), num);
+  if (stream == nullptr || num == 0)
+    return r;
+
+  size_t read = SDL_ReadIO(stream, r.data(), num);
+  if (read != num)
+    r.resize(read);
   return r;
 }
 

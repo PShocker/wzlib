@@ -22,7 +22,10 @@ public:
   Reader *reader;
 
   explicit Node();
+  explicit Node(const Type &new_type);
   explicit Node(const Type &new_type, File *root_file);
+
+  virtual ~Node() = default;
 
   Node *get_child(const std::u16string &name);
 
@@ -44,6 +47,11 @@ public:
 
   Node *find(const std::string &path);
 
+  // Parses the content of an image node into |target|. Archive-backed images
+  // (Directory) and .ms pack entries (MsImage) override this; a plain node
+  // keeps it as a no-op so walking a tree never assumes a concrete image type.
+  virtual bool parse_image(Node *target);
+
 private:
   File *file;
 
@@ -54,5 +62,6 @@ private:
   WzSound parse_sound_property();
 
   friend class Directory;
+  friend class File;
 };
 } // namespace wz

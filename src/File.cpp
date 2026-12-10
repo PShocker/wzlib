@@ -5,15 +5,45 @@
 #include <charconv>
 #include <cstdint>
 #include <string>
+#include <utility>
 
 wz::File::File(const char *path)
     : reader(Reader(path)), root(new Node(Type::NotSet, this)) {
   parse();
 }
 
+wz::File::File(std::vector<uint8_t> image_data)
+    : reader(Reader(std::move(image_data))), root(nullptr) {
+  // The payload is a whole WZ image, so the root is the image itself and its
+  // property list is parsed in place.
+  auto *image = new Directory(this, true, static_cast<int>(reader.size()), 0);
+  root = image;
+  parse_image_block();
+}
+
 wz::File::~File() { delete root; }
 
 wz::Node *wz::File::get_root() const { return root; }
+
+// Parses a standalone image block: 0x73 (inline strings) or 0x1B (offset
+// strings, resolved against the image base, which is 0 here). The 0x23 text
+// image and 0x01 Lua flavours are not supported.
+bool wz::File::parse_image_block() {
+  if (reader.size() <= 0)
+    return false;
+
+  reader.set_position(0);
+
+  const auto marker = reader.read_u8();
+  if (marker != 0x73 && marker != 0x1B)
+    return false;
+  if (reader.read_wz_string() != u"Property")
+    return false;
+  if (reader.read_u16() != 0)
+    return false;
+
+  return root->parse_property_list(root, 0);
+}
 
 bool wz::File::parse_directories(wz::Node *node) {
   auto entry_count = reader.read_compressed_int();

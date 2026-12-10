@@ -26,6 +26,9 @@ private:
 
   void parse_sub_node(const std::string &root, const std::string &path);
 
-  uint32_t parse_ini_num(const std::string &root, const std::string &path);
+  // Last shard index of "<path>.ini" ("LastWzIndex|<n>"). -1 means the category
+  // carries no .wz shards at all, which is how pack-backed categories
+  // (Data/Packs/<Name>_00000.ms) are marked.
+  int32_t parse_ini_num(const std::string &root, const std::string &path);
 };
 } // namespace wz

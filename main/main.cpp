@@ -5,6 +5,7 @@
 
 #include <Directory.h>
 #include <Files.h>
+#include <MsFile.h>
 #include <Node.h>
 #include <Property.h>
 
@@ -27,5 +28,9 @@ int main() {
   // wz::File file("Data/sdlms.wz");
   // auto b = file.get_root()->find("String.img/Job/000");
   // auto bs = static_cast<wz::Property<std::u16string> *>(b)->get();
+  // .ms 分片：Data/Packs/<Category>_00000.ms
+  // wz::MsFile pack("Data/Packs/Mob_00000.ms");
+  // auto *hp = pack.find(u"Mob/0000001.img/info/maxHP");
+  // auto v = static_cast<wz::Property<int32_t> *>(hp)->get();
   return 0;
 }

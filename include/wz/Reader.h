@@ -8,6 +8,21 @@ namespace wz {
 class Reader final {
 public:
   explicit Reader(const char *file_path);
+
+  // Backs the reader with an in-memory buffer. Used for the decrypted WZ
+  // image blocks carried by .ms entries, which never live in a file.
+  explicit Reader(std::vector<uint8_t> data);
+
+  Reader(const Reader &) = delete;
+  Reader &operator=(const Reader &) = delete;
+
+  Reader(Reader &&other) noexcept;
+  Reader &operator=(Reader &&other) noexcept;
+
+  ~Reader();
+
+  bool is_open() const;
+
   void skip(int64_t num);
 
   void set_position(int64_t num);
@@ -39,6 +54,10 @@ public:
   bool is_wz_image();
 
 private:
-  SDL_IOStream *stream;
+  SDL_IOStream *stream{nullptr};
+
+  // Owned backing storage for memory readers; SDL_IOFromConstMem keeps a
+  // pointer into it, so it must outlive `stream`.
+  std::vector<uint8_t> buffer;
 };
 } // namespace wz

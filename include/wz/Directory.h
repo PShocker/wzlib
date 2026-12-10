@@ -14,7 +14,7 @@ public:
 
   bool is_image() const;
 
-  bool parse_image(Node *node);
+  bool parse_image(Node *node) override;
 
 private:
   bool image;

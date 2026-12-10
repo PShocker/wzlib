@@ -1,5 +1,4 @@
 #include "Node.h"
-#include "Directory.h"
 #include "File.h"
 #include "Property.h"
 #include <cassert>
@@ -8,12 +7,18 @@
 #include <ranges>
 #include <string>
 
-wz::Node::Node() : parent(nullptr), file(nullptr), type(Type::NotSet) {}
+wz::Node::Node()
+    : type(Type::NotSet), parent(nullptr), reader(nullptr), file(nullptr) {}
+
+wz::Node::Node(const Type &new_type)
+    : type(new_type), parent(nullptr), reader(nullptr), file(nullptr) {}
 
 wz::Node::Node(const Type &new_type, File *root_file)
-    : parent(nullptr), file(root_file), type(new_type) {
+    : type(new_type), parent(nullptr), file(root_file) {
   reader = &file->reader;
 }
+
+bool wz::Node::parse_image([[maybe_unused]] Node *target) { return false; }
 
 void wz::Node::appendChild(const std::u16string &name, Node *node) {
   assert(node);
@@ -246,8 +251,7 @@ wz::Node *wz::Node::find(const std::u16string &path) {
           } else {
             auto *image = new wz::Node();
             image->parent = node;
-            auto *dir = static_cast<wz::Directory *>(node);
-            dir->parse_image(image);
+            node->parse_image(image);
             cache[node] = image;
             node = image;
           }

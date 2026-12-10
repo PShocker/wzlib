@@ -32,8 +32,8 @@ void wz::Files::parse_sub_node(const std::string &root,
   }
 }
 
-uint32_t wz::Files::parse_ini_num(const std::string &root,
-                                  const std::string &path) {
+int32_t wz::Files::parse_ini_num(const std::string &root,
+                                 const std::string &path) {
   auto ini_num = 0;
 
   std::string full_path = root + path + ".ini";
@@ -53,11 +53,14 @@ uint32_t wz::Files::parse_ini_num(const std::string &root,
 
 void wz::Files::parse_sub_wz(const std::string &root, const std::string &path) {
 
-  auto num = parse_ini_num(root, path);
+  const auto num = parse_ini_num(root, path);
+  // -1 marks a category whose data lives in .ms packs instead of .wz shards.
+  if (num < 0)
+    return;
 
   std::string full_path = root + path;
 
-  for (uint8_t i = 0; i <= num; i++) {
+  for (int32_t i = 0; i <= num; i++) {
     auto f_path = full_path + "_" + std::format("{:03d}", i) + ".wz";
     auto f = new File(f_path.c_str());
     children.push_back(f);
